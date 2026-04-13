@@ -3,201 +3,131 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ふたりの心あてゲーム</title>
+    <title>Batch PDF Studio</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main class="app">
-      <section class="hero card">
-        <p class="eyebrow">HEART MATCH SESSION</p>
-        <h1>ふたりの心あてゲーム</h1>
-        <p class="lead">
-          正解を競うより、答えの理由を話して仲を深める2人用の心理ゲームです。
-          回答して、予想して、答え合わせして、自然に会話を広げられます。
-        </p>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">BULK DOCUMENT TO PDF</p>
+          <h1>Word も PPTX もまとめて PDF 化</h1>
+          <p class="lead">
+            GitHub に載せて運用しやすい、一括変換向けの Web アプリです。最大100ファイルをまとめて受け取り、
+            サーバー側で PDF 化して ZIP で返します。
+          </p>
+          <div class="hero-actions">
+            <a href="#upload-card" class="button primary">今すぐ変換する</a>
+            <a href="#support-card" class="button secondary">対応形式を見る</a>
+          </div>
+        </div>
+        <aside class="hero-panel">
+          <p class="panel-label">向いている使い方</p>
+          <ul class="feature-list">
+            <li>社内資料を一括で PDF にそろえる</li>
+            <li>営業資料や提案書をまとめて配布用にする</li>
+            <li>Word / Excel / PowerPoint / ODF / テキスト系をまとめて処理</li>
+          </ul>
+        </aside>
       </section>
 
-      <section id="setup-panel" class="card setup-panel">
-        <div class="setup-header">
+      <section id="upload-card" class="card upload-card">
+        <div class="section-head">
           <div>
-            <p class="section-label">セッション設定</p>
-            <h2>今日はどんな空気で遊ぶ？</h2>
+            <p class="section-label">Upload</p>
+            <h2>ファイルをまとめて投入</h2>
           </div>
-          <button id="start-button" class="primary">ゲーム開始</button>
+          <div id="health-badge" class="status-badge is-pending">環境確認中</div>
         </div>
 
-        <article class="setup-block online-block">
-          <h3>プレイ方法</h3>
-          <p class="muted">同じ端末で交互に遊ぶか、オンラインでリアルタイム接続するか選べます。</p>
-          <div id="play-mode-options" class="chip-row"></div>
+        <form id="upload-form" class="upload-form">
+          <label id="dropzone" class="dropzone" for="file-input">
+            <input id="file-input" type="file" name="files" multiple />
+            <span class="dropzone-title">ここにドラッグ＆ドロップ</span>
+            <span class="dropzone-subtitle">またはクリックして選択。最大100ファイル、1回合計300MBまで。</span>
+          </label>
 
-          <div id="online-controls" class="online-controls" hidden>
-            <div class="online-grid">
-              <div>
-                <p class="mini-label">あなたの役割</p>
-                <div id="role-options" class="chip-row"></div>
-              </div>
-              <div>
-                <p class="mini-label">ルームコード</p>
-                <div class="room-row">
-                  <input id="room-code-input" class="room-input" type="text" maxlength="6" placeholder="例: HART12" />
-                  <button id="create-room-button" class="ghost" type="button">作成</button>
-                  <button id="join-room-button" class="ghost" type="button">参加</button>
-                </div>
-              </div>
-            </div>
-            <div class="online-status">
-              <span id="online-status-label">オンライン未接続</span>
-              <span id="peer-status-label">相手未参加</span>
-            </div>
-            <p id="online-help" class="tip">
-              GitHub Pages だけではリアルタイム同期できないため、Supabase Realtime の設定が必要です。
+          <div class="form-row">
+            <label class="field">
+              <span>出力ZIP名</span>
+              <input id="archive-name" type="text" value="converted-pdfs" maxlength="60" />
+            </label>
+            <label class="checkbox">
+              <input id="flatten-checkbox" type="checkbox" checked />
+              <span>ZIPの中はPDFだけにそろえる</span>
+            </label>
+          </div>
+
+          <div class="inline-stats">
+            <span id="file-count">0 files</span>
+            <span id="total-size">0 MB</span>
+          </div>
+
+          <ul id="file-list" class="file-list" aria-live="polite"></ul>
+
+          <div class="submit-row">
+            <button id="convert-button" class="button primary" type="submit">PDF に変換する</button>
+            <button id="clear-button" class="button secondary" type="button">選択をクリア</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card progress-card">
+        <div class="section-head">
+          <div>
+            <p class="section-label">Result</p>
+            <h2>進捗と変換結果</h2>
+          </div>
+        </div>
+
+        <div class="progress-shell">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <p id="progress-label" class="progress-label">まだ変換は始まっていません。</p>
+        <div id="summary-panel" class="summary-panel" hidden></div>
+        <div id="result-list" class="result-list" aria-live="polite"></div>
+      </section>
+
+      <section id="support-card" class="card support-card">
+        <div class="section-head">
+          <div>
+            <p class="section-label">Support</p>
+            <h2>対応形式と前提</h2>
+          </div>
+        </div>
+
+        <div class="support-grid">
+          <article>
+            <h3>Office / ODF</h3>
+            <p>
+              <code>.doc</code> <code>.docx</code> <code>.ppt</code> <code>.pptx</code>
+              <code>.xls</code> <code>.xlsx</code> <code>.odt</code> <code>.ods</code>
+              <code>.odp</code>
             </p>
-          </div>
-        </article>
-
-        <div class="setup-grid">
-          <article class="setup-block">
-            <h3>モード</h3>
-            <p class="muted">重さを避けつつ、雰囲気に合う質問だけを出します。</p>
-            <div id="mode-options" class="chip-row"></div>
           </article>
-
-          <article class="setup-block">
-            <h3>深さレベル</h3>
-            <p class="muted">軽い話題から少し深いテーマまで段階的に選べます。</p>
-            <div id="depth-options" class="chip-row"></div>
+          <article>
+            <h3>テキスト系</h3>
+            <p>
+              <code>.rtf</code> <code>.txt</code> <code>.csv</code> <code>.tsv</code>
+              <code>.html</code> <code>.htm</code> <code>.md</code>
+            </p>
           </article>
-
-          <article class="setup-block">
-            <h3>カテゴリ</h3>
-            <p class="muted">気になるテーマだけ選ぶことも、まんべんなく遊ぶこともできます。</p>
-            <div id="category-options" class="chip-row"></div>
+          <article>
+            <h3>画像 / PDF</h3>
+            <p>
+              <code>.png</code> <code>.jpg</code> <code>.jpeg</code> <code>.webp</code>
+              <code>.tif</code> <code>.tiff</code> <code>.bmp</code> <code>.pdf</code>
+            </p>
           </article>
         </div>
 
-        <div class="setup-footer">
-          <p class="tip">おすすめ: 「ほんわか」か「恋愛」で、深さはレベル2までにすると始めやすいです。</p>
-        </div>
-      </section>
-
-      <section id="game-panel" class="card" hidden>
-        <div class="status-top">
-          <div>
-            <p class="section-label">進行</p>
-            <div class="status-row">
-              <span id="round-label">1 / 6</span>
-              <span id="gauge-label">理解度 0%</span>
-            </div>
-          </div>
-          <div class="pass-tracker">
-            <span id="girlfriend-pass-label">彼女パス 3</span>
-            <span id="you-pass-label">あなたパス 3</span>
-          </div>
-        </div>
-        <div id="session-banner" class="session-banner" hidden>
-          <span id="session-mode-label">ローカル</span>
-          <span id="session-room-label">ROOM -</span>
-          <span id="session-role-label">あなた: -</span>
-        </div>
-
-        <div class="meter-shell">
-          <div id="gauge-fill" class="meter-fill"></div>
-        </div>
-
-        <div id="question-meta" class="question-meta">
-          <span id="category-badge" class="badge"></span>
-          <span id="depth-badge" class="badge"></span>
-          <span id="mode-badge" class="badge"></span>
-        </div>
-
-        <div class="question-box">
-          <p class="section-label">お題</p>
-          <h2 id="question-text"></h2>
-          <p id="question-note" class="muted"></p>
-        </div>
-
-        <div id="turn-view" class="turn-view">
-          <p class="section-label" id="phase-label"></p>
-          <h3 id="turn-title"></h3>
-          <p id="turn-instruction" class="instruction"></p>
-          <div id="answer-grid" class="answer-grid"></div>
-          <div class="turn-actions">
-            <button id="pass-button" class="ghost">このお題をパス</button>
-          </div>
-        </div>
-
-        <div id="transition-view" class="transition-view" hidden>
-          <p id="transition-text"></p>
-          <button id="next-phase-button" class="primary">つづける</button>
-        </div>
-
-        <div id="result-view" class="result-view" hidden>
-          <p class="section-label">結果</p>
-          <div class="result-cards">
-            <article class="result-card">
-              <span id="responder-label">回答者の答え</span>
-              <strong id="actual-answer"></strong>
-            </article>
-            <article class="result-card">
-              <span id="predictor-label">予想した答え</span>
-              <strong id="predicted-answer"></strong>
-            </article>
-            <article class="result-card">
-              <span>判定</span>
-              <strong id="judgement-text"></strong>
-            </article>
-          </div>
-          <p id="round-feedback" class="feedback"></p>
-
-          <div class="deep-dive">
-            <p class="section-label">深掘り</p>
-            <p id="deep-dive-text"></p>
-          </div>
-
-          <button id="next-round-button" class="primary">次のお題へ</button>
-        </div>
-      </section>
-
-      <section id="final-panel" class="card final-panel" hidden>
-        <p class="section-label">セッション結果</p>
-        <h2 id="final-title"></h2>
-        <p id="final-message" class="lead"></p>
-
-        <div class="summary-list">
-          <article class="summary-item">
-            <span>理解度ゲージ</span>
-            <strong id="summary-gauge"></strong>
-          </article>
-          <article class="summary-item">
-            <span>正解数</span>
-            <strong id="summary-score"></strong>
-          </article>
-          <article class="summary-item">
-            <span>連続正解</span>
-            <strong id="summary-streak"></strong>
-          </article>
-        </div>
-
-        <div class="final-details">
-          <article class="final-card">
-            <p class="section-label">カテゴリ別一致率</p>
-            <div id="category-summary" class="stack-list"></div>
-          </article>
-          <article class="final-card">
-            <p class="section-label">今日わかったこと 3つ</p>
-            <div id="insight-summary" class="stack-list"></div>
-          </article>
-        </div>
-
-        <div class="hero-actions">
-          <button id="restart-button" class="primary">もう一度遊ぶ</button>
-          <button id="change-settings-button" class="ghost">設定を変える</button>
-        </div>
+        <p class="support-note">
+          変換の中心は LibreOffice です。画像変換は ImageMagick があると有効になり、PDF はそのまま ZIP に含めます。
+          GitHub Pages のような静的ホスティング単体では変換処理は動かないため、サーバー実行環境が必要です。
+        </p>
       </section>
     </main>
 
-    <script src="./config.js"></script>
     <script src="./script.js"></script>
   </body>
 </html>

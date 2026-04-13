@@ -1,54 +1,145 @@
-# ふたりの心あてゲーム
+# Batch PDF Studio
 
-GitHub Pages で公開できる静的アプリです。  
-リアルタイム相互プレイは `GitHub Pages + Supabase Realtime` を前提にしています。
+Word / PowerPoint / Excel / ODF / テキスト / 一部画像をまとめて PDF 化し、ZIP で返す Web アプリです。  
+フロントはそのまま GitHub に置けますが、実際の変換にはサーバー実行環境が必要です。
 
 ## できること
 
-- 同じ端末で交互に遊ぶローカルモード
-- 2人が別端末から入るオンラインモード
-- ルームコード共有
-- 回答、予想、結果のリアルタイム同期
+- 最大100ファイルを一括アップロード
+- `doc/docx`, `ppt/pptx`, `xls/xlsx`, `odt/ods/odp`, `rtf/txt/csv/html/md` を PDF 化
+- 画像 (`png/jpg/jpeg/webp/tif/tiff/bmp`) は ImageMagick があれば PDF 化
+- 既存の PDF はそのまま ZIP に同梱
+- 変換結果を ZIP で一括ダウンロード
+- `/api/health` で変換環境の準備状態を確認
 
-## GitHub Pages で公開する手順
+## 技術構成
 
-1. このリポジトリを GitHub に push する
-2. GitHub の `Settings > Pages` を開く
-3. `Deploy from a branch` を選ぶ
-4. ブランチは `main`、フォルダは `/ (root)` を選ぶ
-5. 数分待つと公開 URL が発行される
+- フロントエンド: HTML / CSS / Vanilla JavaScript
+- バックエンド: Node.js + Express
+- 変換エンジン:
+  - LibreOffice (`soffice --headless --convert-to pdf`)
+  - ImageMagick (`magick`) for image inputs
+- 圧縮: ZIP アーカイブ
 
-## Supabase 設定
+## ローカル起動
 
-GitHub Pages だけではリアルタイム通信ができないため、Supabase Realtime を使います。
+### 1. 依存パッケージを入れる
 
-1. Supabase で新規プロジェクトを作る
-2. `Project Settings > API` で以下を確認する
-   - `Project URL`
-   - `anon public key`
-3. ルートの `config.js` を編集する
-
-```js
-window.APP_CONFIG = {
-  supabaseUrl: "https://YOUR_PROJECT.supabase.co",
-  supabaseAnonKey: "YOUR_SUPABASE_ANON_KEY",
-};
+```bash
+npm install
 ```
 
-4. Supabase の Realtime が有効になっていることを確認する
+### 2. 変換ツールを入れる
 
-この実装は Broadcast/Presence ベースなので、追加のテーブル作成は不要です。
+macOS:
 
-## 使い方
+```bash
+brew install libreoffice imagemagick
+```
 
-1. 公開 URL を2人で開く
-2. `オンライン` を選ぶ
-3. 片方がルーム作成、もう片方が同じコードで参加
-4. それぞれ自分の役割を `彼女` / `あなた` で選ぶ
-5. どちらかが開始すると、回答と予想が同期される
+Ubuntu:
 
-## 注意
+```bash
+sudo apt-get update
+sudo apt-get install -y libreoffice imagemagick
+```
 
-- Supabase の URL と anon key を入れないとオンライン機能は使えません
-- anon key は公開クライアント用キーなので、GitHub Pages 上で使う前提です
-- ルーム状態はメモリ同期なので、両者がページを閉じるとセッションは消えます
+### 3. 起動する
+
+```bash
+npm start
+```
+
+開発用:
+
+```bash
+npm run dev
+```
+
+起動後は [http://localhost:3000](http://localhost:3000) を開いてください。
+
+## GitHub に置くときの考え方
+
+このリポジトリ自体は GitHub に push できますが、`GitHub Pages` 単体では PDF 変換は動きません。  
+理由は、Office ファイルの PDF 変換にサーバー側コマンド実行が必要だからです。
+
+おすすめ構成:
+
+1. このリポジトリを GitHub に push
+2. Render / Railway / Fly.io / VPS など、Node.js を動かせる環境へ接続
+3. サーバー側に `LibreOffice` と `ImageMagick` を入れる
+4. その環境で `npm install && npm start`
+
+## Docker で動かす
+
+```bash
+docker build -t batch-pdf-studio .
+docker run --rm -p 3000:3000 batch-pdf-studio
+```
+
+## ディレクトリ構成
+
+```text
+.
+├── index.html
+├── style.css
+├── script.js
+├── server.js
+├── package.json
+└── README.md
+```
+
+## 対応形式
+
+### LibreOfficeで処理
+
+- `.doc`, `.docx`
+- `.ppt`, `.pptx`
+- `.xls`, `.xlsx`
+- `.odt`, `.ods`, `.odp`
+- `.rtf`, `.txt`, `.csv`, `.tsv`
+- `.html`, `.htm`, `.md`
+
+### ImageMagickで処理
+
+- `.png`, `.jpg`, `.jpeg`, `.webp`
+- `.tif`, `.tiff`, `.bmp`
+
+### そのまま同梱
+
+- `.pdf`
+
+## 制限
+
+- 1リクエストあたり最大100ファイル
+- 合計300MBまで
+- 画像変換は `magick` コマンドがある場合のみ有効
+- パスワード付きOfficeファイルや特殊マクロ付きファイルは変換失敗する場合があります
+
+## API
+
+### `GET /api/health`
+
+変換サーバーの準備状態を返します。
+
+### `POST /api/convert`
+
+`multipart/form-data` で `files` を複数送ると、変換結果を JSON で返します。
+
+主な返却値:
+
+- `results`: 各ファイルの成功/失敗
+- `summary`: 成功件数と失敗件数
+- `downloadUrl`: ZIP ダウンロード URL
+
+## 今回の前提
+
+「なんでも」を完全に保証するのは現実的ではないので、この実装では「業務でよくある文書形式を100件単位でまとめて処理する」ことに寄せています。  
+必要なら次の拡張も追加できます。
+
+- 非同期ジョブキュー
+- S3 保存
+- ユーザー認証
+- 変換履歴
+- OCR 付き画像PDF化
+- パスワード付きZIP出力
